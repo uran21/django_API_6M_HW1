@@ -6,7 +6,8 @@ from rest_framework.generics import ListCreateAPIView, RetrieveUpdateDestroyAPIV
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.viewsets import ModelViewSet
 from rest_framework.views import APIView
-
+from rest_framework.permissions import IsAuthenticated
+from common.validators import validate_age_from_token
 from .models import Category, Product, Review
 from .permissions import IsModerator
 from .serializers import (
@@ -69,19 +70,19 @@ class ProductListCreateAPIView(ListCreateAPIView):
     queryset = Product.objects.select_related('category').all()
     serializer_class = ProductSerializer
     pagination_class = CustomPagination
-    permission_classes = [IsModerator]
+    permission_classes = [IsAuthenticated]
 
     def post(self, request, *args, **kwargs):
+        validate_age_from_token(request)
+
         serializer = ProductValidateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-
 
         title = serializer.validated_data.get('title')
         description = serializer.validated_data.get('description')
         price = serializer.validated_data.get('price')
         category = serializer.validated_data.get('category')
 
-  
         product = Product.objects.create(
             title=title,
             description=description,
@@ -123,12 +124,12 @@ class ReviewViewSet(ModelViewSet):
         serializer = ReviewValidateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-
+        
         text = serializer.validated_data.get('text')
         stars = serializer.validated_data.get('stars')
         product = serializer.validated_data.get('product')
 
-
+        
         review = Review.objects.create(
             text=text,
             stars=stars,

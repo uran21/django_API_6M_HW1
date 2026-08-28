@@ -9,6 +9,6 @@ class CustomUserAdmin(UserAdmin):
     ordering = ["email"]
     fieldsets = (
         (None, {"fields": ("email", "password")}),
-        ("Personal info", {"fields": ("last_login", "avatar", "phone_number", "is_staff")}),
+        ("Personal info", {"fields": ("last_login", "avatar", "phone_number", "birthdate", "is_staff")}),
     )
     list_editable = ["is_active"]

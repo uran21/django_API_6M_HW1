@@ -9,6 +9,7 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
     is_active = models.BooleanField(default=False)
     is_staff = models.BooleanField(default=False)
     avatar = models.URLField()
+    birthdate = models.DateField(null=True, blank=True, verbose_name='Дата рождения')
 
     phone_number = models.CharField(
         max_length=13,
@@ -16,7 +17,7 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
         null=True,
         blank=True,
         unique=True,
-        verbose_name='Phone number',
+        verbose_name='Номер телефона',
     )
 
     objects = CustomUserManager()
