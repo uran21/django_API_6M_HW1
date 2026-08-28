@@ -13,16 +13,20 @@ class UserBaseSerializer(serializers.Serializer):
 
 
 class AuthValidateSerializer(UserBaseSerializer):
-     pass
+    pass
 
 
 class RegisterValidateSerializer(UserBaseSerializer):
- 
     phone_number = serializers.CharField(
         required=False,
         allow_blank=True,
         validators=[validate_kg_phone],
         help_text='Необязательно. Формат: 996XXXXXXXXX',
+    )
+    birthdate = serializers.DateField(
+        required=False,
+        allow_null=True,
+        help_text='Необязательно. Формат: YYYY-MM-DD',
     )
 
     def validate_email(self, email):
