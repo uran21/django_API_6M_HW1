@@ -9,13 +9,19 @@ from rest_framework.authtoken.models import Token
 from rest_framework.generics import CreateAPIView
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework_simplejwt.views import TokenObtainPairView
 
 from users.models import ConfirmationCode, CustomUser
+from .jwt_serializers import CustomTokenObtainPairSerializer
 from .serializers import (
     AuthValidateSerializer,
     ConfirmationSerializer,
     RegisterValidateSerializer,
 )
+
+
+class CustomTokenObtainPairView(TokenObtainPairView):
+    serializer_class = CustomTokenObtainPairSerializer
 
 
 class AuthorizationAPIView(CreateAPIView):
@@ -52,18 +58,19 @@ class RegistrationAPIView(CreateAPIView):
 
         email = serializer.validated_data["email"]
         password = serializer.validated_data["password"]
+        # phone_number необязателен: берём его, только если пользователь прислал.
         phone_number = serializer.validated_data.get("phone_number") or None
+        birthdate = serializer.validated_data.get("birthdate") or None
 
-        # Use transaction to ensure data consistency
         with transaction.atomic():
             user = CustomUser.objects.create_user(
                 email=email,
                 password=password,
                 is_active=False,
                 phone_number=phone_number,
+                birthdate=birthdate,
             )
 
-            # Create a random 6-digit code
             code = "".join(random.choices(string.digits, k=6))
 
             confirmation_code = ConfirmationCode.objects.create(user=user, code=code)
