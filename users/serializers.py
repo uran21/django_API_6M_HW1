@@ -1,6 +1,7 @@
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
-from users.models import ConfirmationCode, CustomUser
+from users.models import CustomUser
+from users.redis_service import get_confirmation_code
 from users.validators import validate_kg_phone
 
 
@@ -44,16 +45,15 @@ class ConfirmationSerializer(serializers.Serializer):
         code = attrs.get('code')
 
         try:
-            user = CustomUser.objects.get(id=user_id)
+            CustomUser.objects.get(id=user_id)
         except CustomUser.DoesNotExist:
             raise ValidationError('User не существует!')
 
-        try:
-            confirmation_code = ConfirmationCode.objects.get(user=user)
-        except ConfirmationCode.DoesNotExist:
-            raise ValidationError('Код подтверждения не найден!')
+        stored_code = get_confirmation_code(user_id)
+        if stored_code is None:
+            raise ValidationError('Код подтверждения не найден или истёк!')
 
-        if confirmation_code.code != code:
+        if stored_code != code:
             raise ValidationError('Неверный код подтверждения!')
 
         return attrs

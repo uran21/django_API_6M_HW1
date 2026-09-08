@@ -1,8 +1,4 @@
-import random
-import string
-
 from django.contrib.auth import authenticate
-# from django.contrib.auth.models import User
 from django.db import transaction
 from rest_framework import status
 from rest_framework.authtoken.models import Token
@@ -11,7 +7,12 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView
 
-from users.models import ConfirmationCode, CustomUser
+from users.models import CustomUser
+from users.redis_service import (
+    delete_confirmation_code,
+    generate_confirmation_code,
+    save_confirmation_code,
+)
 from .jwt_serializers import CustomTokenObtainPairSerializer
 from .serializers import (
     AuthValidateSerializer,
@@ -58,7 +59,6 @@ class RegistrationAPIView(CreateAPIView):
 
         email = serializer.validated_data["email"]
         password = serializer.validated_data["password"]
-        # phone_number необязателен: берём его, только если пользователь прислал.
         phone_number = serializer.validated_data.get("phone_number") or None
         birthdate = serializer.validated_data.get("birthdate") or None
 
@@ -71,9 +71,8 @@ class RegistrationAPIView(CreateAPIView):
                 birthdate=birthdate,
             )
 
-            code = "".join(random.choices(string.digits, k=6))
-
-            confirmation_code = ConfirmationCode.objects.create(user=user, code=code)
+        code = generate_confirmation_code()
+        save_confirmation_code(user.id, code)
 
         return Response(
             status=status.HTTP_201_CREATED,
@@ -97,7 +96,7 @@ class ConfirmUserAPIView(CreateAPIView):
 
             token, _ = Token.objects.get_or_create(user=user)
 
-            ConfirmationCode.objects.filter(user=user).delete()
+        delete_confirmation_code(user_id)
 
         return Response(
             status=status.HTTP_200_OK,
